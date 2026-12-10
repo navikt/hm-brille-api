@@ -285,7 +285,7 @@ fun Application.setupRoutes() {
 
             // Admin apis
             // TODO disse endepunktene må beskyttes.
-            //sjekkErOptiker(syfohelsenettproxyClient)
+            // sjekkErOptiker(syfohelsenettproxyClient)
         }
     }
     applicationEvents(rapid)
