@@ -61,7 +61,6 @@ import no.nav.hjelpemidler.brille.sats.kalkulator.KalkulatorService
 import no.nav.hjelpemidler.brille.sats.satsApi
 import no.nav.hjelpemidler.brille.scheduler.LeaderElection
 import no.nav.hjelpemidler.brille.syfohelsenettproxy.SyfohelsenettproxyClient
-import no.nav.hjelpemidler.brille.syfohelsenettproxy.sjekkErOptiker
 import no.nav.hjelpemidler.brille.tss.RapporterManglendeTssIdentScheduler
 import no.nav.hjelpemidler.brille.tss.TssIdentRiver
 import no.nav.hjelpemidler.brille.tss.TssIdentService
@@ -285,7 +284,8 @@ fun Application.setupRoutes() {
             }
 
             // Admin apis
-            sjekkErOptiker(syfohelsenettproxyClient)
+            // TODO disse endepunktene må beskyttes.
+            //sjekkErOptiker(syfohelsenettproxyClient)
         }
     }
     applicationEvents(rapid)
