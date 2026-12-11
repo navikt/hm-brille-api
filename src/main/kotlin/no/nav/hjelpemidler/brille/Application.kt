@@ -280,10 +280,6 @@ fun Application.setupRoutes() {
                     kafkaService,
                 )
             }
-
-            // Admin apis
-            // TODO disse endepunktene må beskyttes.
-            // sjekkErOptiker(syfohelsenettproxyClient)
         }
     }
     applicationEvents(rapid)
