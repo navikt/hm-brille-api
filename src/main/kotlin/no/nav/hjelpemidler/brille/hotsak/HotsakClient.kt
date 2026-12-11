@@ -24,6 +24,7 @@ import no.nav.hjelpemidler.logging.teamInfo
 import org.slf4j.MDC
 import java.time.Instant
 import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger { }
 
@@ -87,6 +88,8 @@ class HotsakClient(
             log.info { "Har fått response fra hm-saksbehandling med status: ${response.status}" }
         } catch (e: ClientRequestException) {
             throw HotsakClientException("Feil under deep-ping mot hm-saksbehandling", e)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             throw HotsakClientException("Ukjent feil under deep-ping mot hm-saksbehandling", e)
         }

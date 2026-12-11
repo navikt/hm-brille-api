@@ -30,6 +30,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Date
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger {}
 
@@ -272,6 +273,19 @@ fun Route.adminApi(
                 contentType = ContentType.Text.CSV,
                 producer = producer(kravlinjer),
             )
+        }
+
+        post("/sync-brreg") {
+            try {
+                enhetsregisteretService.oppdaterMirrorHvisUtdatert(oppdaterUansett = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.error(e) { "sync-brreg endpoint: Feil under oppdatering av vår kopi av enhetsregisteret" }
+                return@post call.respond(HttpStatusCode.InternalServerError, "feil under manuell sync brreg")
+            }
+
+            call.respond(HttpStatusCode.OK, "Done!")
         }
     }
 }

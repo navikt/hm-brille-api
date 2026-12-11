@@ -227,8 +227,6 @@ fun Application.setupRoutes() {
             pdlService,
             syfohelsenettproxyClient,
             enhetsregisteretService,
-            altinnService,
-            altinn3Client,
         )
 
         route("/api") {
