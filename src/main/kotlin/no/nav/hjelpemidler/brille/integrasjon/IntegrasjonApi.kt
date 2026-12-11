@@ -47,6 +47,7 @@ import no.nav.hjelpemidler.nare.regel.Regelutfall
 import no.nav.hjelpemidler.time.toLocalDate
 import java.math.BigDecimal
 import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger {}
 
@@ -183,6 +184,8 @@ fun Route.integrasjonApi(
                         satsBeløp = sats.beløp(vilkårsgrunnlagInput.bestillingsdato).toBigDecimal(),
                     ),
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 log.error(e) { "Feil i vilkårsvurdering" }
                 call.respond(HttpStatusCode.InternalServerError, "Feil i vilkårsvurdering")
@@ -346,6 +349,8 @@ fun Route.integrasjonApi(
                         ),
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 log.error(e) { "Feil i krav oppretting" }
                 call.respond(HttpStatusCode.InternalServerError, "Feil i krav oppretting")

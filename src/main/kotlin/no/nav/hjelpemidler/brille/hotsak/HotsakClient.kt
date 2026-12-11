@@ -70,6 +70,8 @@ class HotsakClient(
             throw HotsakClientException("Uventet svar fra tjeneste: ${response.status}", null)
         } catch (clientReqException: ClientRequestException) {
             throw HotsakClientException("Feil under henting av vedtaksdato data", clientReqException)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             throw HotsakClientException("Ukjent feil under henting av vedtaksdato data", e)
         }

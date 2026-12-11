@@ -23,6 +23,7 @@ import no.nav.hjelpemidler.http.openid.TokenSetProvider
 import no.nav.hjelpemidler.http.openid.openId
 import no.nav.hjelpemidler.logging.teamInfo
 import org.slf4j.MDC
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger { }
 
@@ -49,6 +50,8 @@ class SyfohelsenettproxyClient(
             log.info { "Har fått response fra HPR med status: ${response.status}" }
         } catch (clientReqException: ClientRequestException) {
             throw SyfohelsenettproxyClientException("Feil under ping av hpr", clientReqException)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             throw SyfohelsenettproxyClientException("Ukjent feil under ping av hpr", e)
         }
@@ -76,12 +79,14 @@ class SyfohelsenettproxyClient(
             } else {
                 throw SyfohelsenettproxyClientException("Feil under henting av behandler data", clientReqException)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             throw SyfohelsenettproxyClientException("Ukjent feil under henting av behandler data", e)
         }
     }
 
-    suspend fun hentBehandlerMedHprNummer(hprnr: String): Behandler = runCatching {
+    suspend fun hentBehandlerMedHprNummer(hprnr: String): Behandler = try {
         val url = "$baseUrl/api/v2/behandlerMedHprNummer"
         log.info { "Henter behandler data med url: $url" }
         val response = client.get(url) {
@@ -91,21 +96,29 @@ class SyfohelsenettproxyClient(
             return response.body()
         }
         throw SyfohelsenettproxyClientException("Uventet svar fra tjeneste: ${response.status}", null)
-    }.getOrElse { throw SyfohelsenettproxyClientException("Feil under henting av behandler data", it) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        throw SyfohelsenettproxyClientException("Feil under henting av behandler data", e)
+    }
 }
 
 fun Route.sjekkErOptiker(syfohelsenettproxyClient: SyfohelsenettproxyClient) {
     post("/admin/sjekkErOptikerMedHprnr/{hprnr}") {
-        kotlin.runCatching {
+        try {
             val hprnr = call.parameters["hprnr"] ?: error("Mangler hprnr i url")
 
             val behandler =
-                runCatching { syfohelsenettproxyClient.hentBehandlerMedHprNummer(hprnr) }.getOrElse {
-                    log.error(it) { "Feil oppstod ved kall mot HPR" }
+                try {
+                    syfohelsenettproxyClient.hentBehandlerMedHprNummer(hprnr)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log.error(e) { "Feil oppstod ved kall mot HPR" }
                     throw SjekkOptikerPluginException(
                         HttpStatusCode.InternalServerError,
-                        "Kunne ikke hente data fra syfohelsenettproxyClient: $it",
-                        it,
+                        "Kunne ikke hente data fra syfohelsenettproxyClient: $e",
+                        e,
                     )
                 }
 
@@ -122,13 +135,15 @@ fun Route.sjekkErOptiker(syfohelsenettproxyClient: SyfohelsenettproxyClient) {
                     },
                 ),
             )
-        }.getOrElse {
-            log.error(it) { "sjekkErOptikerMedHprnr feilet!" }
-            call.respond(HttpStatusCode.InternalServerError, it.stackTraceToString())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.error(e) { "sjekkErOptikerMedHprnr feilet!" }
+            call.respond(HttpStatusCode.InternalServerError, e.stackTraceToString())
         }
     }
     post("/admin/sjekkErOptikerMedFnre") {
-        kotlin.runCatching {
+        try {
             val fnre = call.receive<List<String>>().toSet().toList()
 
             data class ResponseItem(
@@ -144,12 +159,16 @@ fun Route.sjekkErOptiker(syfohelsenettproxyClient: SyfohelsenettproxyClient) {
 
             val responseItems = fnre.map { fnr ->
                 val behandler =
-                    runCatching { syfohelsenettproxyClient.hentBehandler(fnr) }.getOrElse {
-                        log.error(it) { "Feil oppstod ved kall mot HPR" }
+                    try {
+                        syfohelsenettproxyClient.hentBehandler(fnr)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log.error(e) { "Feil oppstod ved kall mot HPR" }
                         throw SjekkOptikerPluginException(
                             HttpStatusCode.InternalServerError,
-                            "Kunne ikke hente data fra syfohelsenettproxyClient: $it",
-                            it,
+                            "Kunne ikke hente data fra syfohelsenettproxyClient: $e",
+                            e,
                         )
                     }
 
@@ -168,9 +187,11 @@ fun Route.sjekkErOptiker(syfohelsenettproxyClient: SyfohelsenettproxyClient) {
                     items = responseItems,
                 ),
             )
-        }.getOrElse {
-            log.error(it) { "sjekkErOptikerMedFnre feilet!" }
-            call.respond(HttpStatusCode.InternalServerError, it.stackTraceToString())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.error(e) { "sjekkErOptikerMedFnre feilet!" }
+            call.respond(HttpStatusCode.InternalServerError, e.stackTraceToString())
         }
     }
 }

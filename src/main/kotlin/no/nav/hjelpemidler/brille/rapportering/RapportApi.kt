@@ -19,6 +19,7 @@ import java.io.OutputStream
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Date
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger {}
 
@@ -44,7 +45,7 @@ fun Route.rapportApi(rapportService: RapportService, altinnService: AltinnServic
 
             val referanseFilter = call.request.queryParameters["referanseFilter"] ?: ""
 
-            val kravlinjer = runCatching {
+            val kravlinjer = try {
                 rapportService.hentPagedKravlinjer(
                     orgNr = orgnr,
                     kravFilter = kravFilter,
@@ -54,7 +55,9 @@ fun Route.rapportApi(rapportService: RapportService, altinnService: AltinnServic
                     pageNumber = pageNumber,
                     pageSize = pageSize,
                 )
-            }.getOrElse { e ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 log.error(e) { "Feil med oppslag i rapporten" }
                 throw e
             }
@@ -88,12 +91,14 @@ fun Route.rapportApi(rapportService: RapportService, altinnService: AltinnServic
                 )
             }
 
-            val kravlinjer = runCatching {
+            val kravlinjer = try {
                 rapportService.hentUtbetalingKravlinjer(
                     orgnr = orgnr,
                     avstemmingsreferanse,
                 )
-            }.getOrElse { e ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 log.error(e) { "Feil med oppslag av enkelt utbetaling" }
                 throw e
             }

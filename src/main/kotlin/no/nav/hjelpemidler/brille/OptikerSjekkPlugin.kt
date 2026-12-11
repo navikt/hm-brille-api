@@ -8,6 +8,7 @@ import io.ktor.server.auth.AuthenticationRouteSelector
 import io.ktor.server.routing.Route
 import no.nav.hjelpemidler.brille.redis.RedisClient
 import no.nav.hjelpemidler.brille.syfohelsenettproxy.SyfohelsenettproxyClient
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger { }
 
@@ -40,12 +41,16 @@ val SjekkOptikerPlugin = createRouteScopedPlugin(
         }
 
         val behandler =
-            runCatching { syfohelsenettproxyClient.hentBehandler(fnrOptiker) }.getOrElse {
-                log.error(it) { "Feil oppstod ved kall mot HPR" }
+            try {
+                syfohelsenettproxyClient.hentBehandler(fnrOptiker)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.error(e) { "Feil oppstod ved kall mot HPR" }
                 throw SjekkOptikerPluginException(
                     HttpStatusCode.InternalServerError,
-                    "Kunne ikke hente data fra syfohelsenettproxyClient: $it",
-                    it,
+                    "Kunne ikke hente data fra syfohelsenettproxyClient: $e",
+                    e,
                 )
             }
 

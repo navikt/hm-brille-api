@@ -7,6 +7,7 @@ import no.nav.hjelpemidler.configuration.Environment
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger { }
 
@@ -75,7 +76,7 @@ class EnhetsregisteretService(
 
     suspend fun organisasjonSlettet(orgnr: String): Boolean {
         val org =
-            runCatching { transaction(databaseContext) { ctx -> ctx.enhetsregisteretStore.hentEnhet(orgnr) } }.getOrNull()
+            hentEnhetFraMirrorEllerNull(orgnr)
                 ?: enhetsregisteretClient.hentEnhet(orgnr)
                 ?: throw java.lang.RuntimeException("Kunne ikke sjekke om organisasjonen er slettet: orgnr=$orgnr kunne ikke bekreftes å være en enhet eller underenhet")
         return org.slettedato != null
@@ -83,11 +84,20 @@ class EnhetsregisteretService(
 
     suspend fun organisasjonSlettetNår(orgnr: String): LocalDate? {
         val org =
-            runCatching { transaction(databaseContext) { ctx -> ctx.enhetsregisteretStore.hentEnhet(orgnr) } }.getOrNull()
+            hentEnhetFraMirrorEllerNull(orgnr)
                 ?: enhetsregisteretClient.hentEnhet(orgnr)
                 ?: throw RuntimeException("Kunne ikke sjekke om organisasjonen er slettet: orgnr=$orgnr kunne ikke bekreftes å være en enhet eller underenhet")
         return org.slettedato
     }
+
+    private suspend fun hentEnhetFraMirrorEllerNull(orgnr: String): Organisasjonsenhet? =
+        try {
+            transaction(databaseContext) { ctx -> ctx.enhetsregisteretStore.hentEnhet(orgnr) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
 
     suspend fun oppdaterMirrorHvisUtdatert(oppdaterUansett: Boolean = false) {
         val sistOppdatert: LocalDateTime? = transaction(databaseContext) {

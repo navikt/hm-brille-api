@@ -23,6 +23,7 @@ import no.nav.hjelpemidler.serialization.jackson.jsonMapper
 import tools.jackson.core.JsonToken
 import tools.jackson.module.kotlin.readValue
 import java.util.zip.GZIPInputStream
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.system.measureTimeMillis
 
 private val log = KotlinLogging.logger { }
@@ -41,12 +42,18 @@ class EnhetsregisteretClient(
     }
 
     suspend fun hentEnhet(orgnr: String): Organisasjonsenhet? {
-        return runCatching {
+        return try {
             httpClient.get("$baseUrl/enhetsregisteret/api/enheter/$orgnr").body<Organisasjonsenhet>()
-        }.getOrElse {
-            runCatching {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            try {
                 httpClient.get("$baseUrl/enhetsregisteret/api/underenheter/$orgnr").body<Organisasjonsenhet>()
-            }.getOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
         }
     }
 

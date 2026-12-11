@@ -16,6 +16,7 @@ import org.slf4j.MDC
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.treeToValue
 import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger {}
 
@@ -129,9 +130,11 @@ class MedlemskapBarn(
         }
 
         // Kall LovMe
-        val medlemskapResultLovMeJson = kotlin.runCatching {
+        val medlemskapResultLovMeJson = try {
             medlemskapClient.slåOppMedlemskapBarn(fnrBarn, bestillingsdato, baseCorrelationId)
-        }.getOrElse { e ->
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             // Logg feilmelding
             log.error(e) { "slåOppMedlemskapBarn feilet med exception (ignorerer og antar medlemskap basert på folkereg. adresse)" }
 

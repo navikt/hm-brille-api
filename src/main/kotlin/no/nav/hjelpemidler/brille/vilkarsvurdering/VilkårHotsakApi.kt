@@ -20,6 +20,7 @@ import no.nav.hjelpemidler.time.toInstant
 import no.nav.hjelpemidler.time.toLocalDate
 import java.math.BigDecimal
 import java.time.LocalDateTime
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger { }
 
@@ -73,6 +74,8 @@ fun Route.vilkårHotsakApi(
                     evaluering = vilkårsvurdering.evaluering,
                 ),
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             log.error(e) { "Feil i vilkårsvurdering" }
             call.respond(HttpStatusCode.InternalServerError, "Feil i vilkårsvurdering")

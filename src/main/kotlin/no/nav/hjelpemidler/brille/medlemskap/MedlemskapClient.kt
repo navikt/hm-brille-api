@@ -20,6 +20,7 @@ import no.nav.hjelpemidler.http.openid.TokenSetProvider
 import no.nav.hjelpemidler.http.openid.openId
 import tools.jackson.databind.JsonNode
 import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger {}
 
@@ -55,8 +56,12 @@ class MedlemskapClient(
         if (response.status == HttpStatusCode.OK) {
             return response.body()
         } else {
-            val message = runCatching { response.body<String>() }.getOrElse {
-                log.warn(it) { "Klarte ikke å hente response body som string" }
+            val message = try {
+                response.body<String>()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.warn(e) { "Klarte ikke å hente response body som string" }
                 ""
             }
             log.error { "${response.request.method.value} ${response.request.url} ga status: ${response.status}" }

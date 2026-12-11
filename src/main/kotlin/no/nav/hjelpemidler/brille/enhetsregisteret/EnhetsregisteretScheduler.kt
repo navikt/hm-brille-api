@@ -8,6 +8,7 @@ import no.nav.hjelpemidler.brille.slack.Slack
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -26,9 +27,11 @@ class EnhetsregisteretScheduler(
         val (from, to) = Pair(now.withHour(6).withMinute(30), now.withHour(9).withMinute(0))
         if (now.isBefore(from) || now.isAfter(to)) return
 
-        runCatching {
+        try {
             enhetsregisteretService.oppdaterMirrorHvisUtdatert()
-        }.getOrElse { e ->
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             val uid = UUID.randomUUID()
             log.error(e) { "Feil under oppdatering av vår kopi av enhetsregisteret ($uid)" }
             Slack.post("Feil under oppdatering av vår kopi av enhetsregisteret (søk grafana: $uid)")

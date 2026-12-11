@@ -17,6 +17,7 @@ import no.nav.hjelpemidler.brille.vedtak.EksisterendeVedtak
 import no.nav.hjelpemidler.logging.teamInfo
 import no.nav.hjelpemidler.nare.regel.Regelutfall
 import no.nav.hjelpemidler.time.toLocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 private val log = KotlinLogging.logger {}
 
@@ -120,6 +121,8 @@ fun Route.vilkårApi(
                     kravFraFørFraInnsender = refInnsendersTidligereKrav,
                 ),
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             log.error(e) { "Feil i vilkårsvurdering" }
             call.respond(HttpStatusCode.InternalServerError, "Feil i vilkårsvurdering")
