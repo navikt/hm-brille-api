@@ -47,13 +47,11 @@ class KafkaServiceTest {
             kafkaRapid.publishWithTimeout(any(), any(), any())
         } answers {
             publishedEvents += PublishedEvent(firstArg(), secondArg())
-            Unit
         }
         every {
             kafkaRapid.publishWithTimeout(any(), any())
         } answers {
             publishedEvents += PublishedEvent(null, firstArg())
-            Unit
         }
     }
 
