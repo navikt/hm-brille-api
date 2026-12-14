@@ -15,6 +15,8 @@ import no.nav.hjelpemidler.brille.pdl.PdlHarAdressebeskyttelseException
 import no.nav.hjelpemidler.brille.pdl.PdlNotFoundException
 import no.nav.hjelpemidler.brille.pdl.PdlService
 
+internal const val ALDERSGRENSE_PERSONOPPSLAG = 19
+
 fun Route.innbyggerApi(pdlService: PdlService, auditService: AuditService) {
     route("/innbyggere") {
         post("/sok") {
@@ -23,6 +25,7 @@ fun Route.innbyggerApi(pdlService: PdlService, auditService: AuditService) {
                 val fnr: String,
                 val navn: String,
                 val alder: Int? = null,
+                val forGammel: Boolean = false,
             )
 
             val fnrInnlogget = call.extractFnr()
@@ -38,11 +41,17 @@ fun Route.innbyggerApi(pdlService: PdlService, auditService: AuditService) {
             val emptyResponse = Response(fnr = "", navn = "")
             val response = try {
                 pdlService.hentPerson(fnrOppslag)?.let {
-                    Response(
-                        fnr = fnrOppslag,
-                        navn = it.navn(),
-                        alder = it.alder(),
-                    )
+                    val alder = it.alder()
+                    // Ikke returner navn/alder for voksne, slik at endepunktet ikke kan brukes som generelt personoppslag
+                    if (alder != null && alder >= ALDERSGRENSE_PERSONOPPSLAG) {
+                        Response(fnr = fnrOppslag, navn = "", forGammel = true)
+                    } else {
+                        Response(
+                            fnr = fnrOppslag,
+                            navn = it.navn(),
+                            alder = alder,
+                        )
+                    }
                 } ?: emptyResponse
             } catch (e: PdlClientException) {
                 when (e) {
