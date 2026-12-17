@@ -9,8 +9,7 @@ on:
       - "CODEOWNERS"
     branches:
       - main
-      - hotlibs
-      - flyttall
+      - sjekk-frontend-bruksvilkaar-i-backend
 
 jobs:
   build:

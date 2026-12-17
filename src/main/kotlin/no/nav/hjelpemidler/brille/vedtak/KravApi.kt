@@ -17,11 +17,9 @@ import no.nav.hjelpemidler.brille.utbetaling.UtbetalingService
 
 private val log = KotlinLogging.logger {}
 
-internal fun Route.kravApi(
+internal fun Route.opprettKravApi(
     vedtakService: VedtakService,
     auditService: AuditService,
-    slettVedtakService: SlettVedtakService,
-    utbetalingService: UtbetalingService,
     redisClient: RedisClient,
     pdlService: PdlService,
 ) {
@@ -55,7 +53,16 @@ internal fun Route.kravApi(
                 vedtak.toDto(),
             )
         }
+    }
+}
 
+internal fun Route.slettKravApi(
+    vedtakService: VedtakService,
+    auditService: AuditService,
+    slettVedtakService: SlettVedtakService,
+    utbetalingService: UtbetalingService,
+) {
+    route("/krav") {
         delete("/{id}") {
             val fnrInnsender = call.extractFnr()
             val vedtakId = call.parameters["id"]!!.toLong()
