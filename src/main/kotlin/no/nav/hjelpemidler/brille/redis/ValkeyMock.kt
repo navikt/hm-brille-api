@@ -1,5 +1,7 @@
 package no.nav.hjelpemidler.brille.redis
 
+import io.valkey.CommandArguments
+import io.valkey.Protocol
 import io.valkey.args.BitCountOption
 import io.valkey.args.BitOP
 import io.valkey.commands.StringCommands
@@ -42,16 +44,22 @@ class ValkeyMock : StringCommands {
         TODO("Not yet implemented")
     }
 
-    override fun set(key: String?, value: String?, params: SetParams?): String {
-        TODO("Not yet implemented")
+    override fun set(key: String?, value: String?, params: SetParams?): String? {
+        // Mocken ignorerer TTL og støtter bare NX-flagget i tillegg til vanlig SET
+        if (params != null && params.harFlagg("NX") && store.containsKey(key!!)) return null
+        store[key!!] = value!!
+        return "OK"
     }
+
+    private fun SetParams.harFlagg(flagg: String): Boolean =
+        CommandArguments(Protocol.Command.SET).also(::addParams).any { String(it.raw).equals(flagg, ignoreCase = true) }
 
     override fun getDel(key: String?): String {
         TODO("Not yet implemented")
     }
 
-    override fun getEx(key: String?, params: GetExParams?): String {
-        TODO("Not yet implemented")
+    override fun getEx(key: String?, params: GetExParams?): String? {
+        return store[key!!]
     }
 
     override fun setbit(key: String?, offset: Long, value: Boolean): Boolean {
@@ -96,7 +104,9 @@ class ValkeyMock : StringCommands {
     }
 
     override fun incr(key: String?): Long {
-        TODO("Not yet implemented")
+        val antall = (store[key!!]?.toLong() ?: 0L) + 1
+        store[key] = antall.toString()
+        return antall
     }
 
     override fun incrBy(key: String?, increment: Long): Long {

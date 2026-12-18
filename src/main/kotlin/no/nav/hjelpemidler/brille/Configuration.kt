@@ -79,6 +79,8 @@ object Configuration {
         val hprExpirySeconds: Long = 1.days.inWholeSeconds,
         val medlemskapBarnExpiryDayOfMonth: Int = 7,
         val orgenhetExpirySeconds: Long = 2.hours.inWholeSeconds,
+        val personoppslagVinduSeconds: Long = 1.days.inWholeSeconds,
+        val personoppslagVarselIntervallSeconds: Long = 1.hours.inWholeSeconds,
     ) {
         init {
             log.info { "Bruker redis tjener: $host:$port (username: $username)" }

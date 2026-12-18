@@ -246,7 +246,7 @@ fun Application.setupRoutes() {
                     oversiktApi(databaseContext, enhetsregisteretService)
                     innsenderApi(innsenderService)
                     krevGodtatteBrukervilkår(innsenderService) {
-                        innbyggerApi(pdlService, auditService)
+                        innbyggerApi(pdlService, auditService, redisClient)
                         vilkårApi(vilkårsvurderingService, adminService, auditService, kafkaService)
                         opprettKravApi(vedtakService, auditService, redisClient, pdlService)
                     }
