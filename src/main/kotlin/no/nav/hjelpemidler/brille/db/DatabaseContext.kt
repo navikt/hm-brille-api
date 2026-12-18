@@ -18,6 +18,8 @@ import no.nav.hjelpemidler.brille.tss.TssIdentStore
 import no.nav.hjelpemidler.brille.tss.TssIdentStorePostgres
 import no.nav.hjelpemidler.brille.utbetaling.UtbetalingStore
 import no.nav.hjelpemidler.brille.utbetaling.UtbetalingStorePostgres
+import no.nav.hjelpemidler.brille.vedtak.KravVolumStore
+import no.nav.hjelpemidler.brille.vedtak.KravVolumStorePostgres
 import no.nav.hjelpemidler.brille.vedtak.SlettVedtakStore
 import no.nav.hjelpemidler.brille.vedtak.SlettVedtakStorePostgres
 import no.nav.hjelpemidler.brille.vedtak.VedtakStore
@@ -58,6 +60,7 @@ interface DatabaseTransactionContext {
     val enhetsregisteretStore: EnhetsregisteretStore
     val innsenderStore: InnsenderStore
     val joarkrefStore: JoarkrefStore
+    val kravVolumStore: KravVolumStore
     val rapportStore: RapportStore
     val slettVedtakStore: SlettVedtakStore
     val tssIdentStore: TssIdentStore
@@ -73,6 +76,7 @@ class DefaultDatabaseTransactionContext(tx: JdbcOperations) : DatabaseTransactio
     override val enhetsregisteretStore: EnhetsregisteretStore = EnhetsregisteretStorePostgres(tx)
     override val innsenderStore: InnsenderStore = InnsenderStorePostgres(tx)
     override val joarkrefStore: JoarkrefStore = JoarkrefStorePostgres(tx)
+    override val kravVolumStore: KravVolumStore = KravVolumStorePostgres(tx)
     override val rapportStore: RapportStore = RapportStorePostgres(tx)
     override val slettVedtakStore: SlettVedtakStore = SlettVedtakStorePostgres(tx)
     override val tssIdentStore: TssIdentStore = TssIdentStorePostgres(tx)

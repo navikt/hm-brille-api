@@ -11,6 +11,7 @@ import no.nav.hjelpemidler.brille.joarkref.JoarkrefStore
 import no.nav.hjelpemidler.brille.rapportering.RapportStore
 import no.nav.hjelpemidler.brille.tss.TssIdentStore
 import no.nav.hjelpemidler.brille.utbetaling.UtbetalingStore
+import no.nav.hjelpemidler.brille.vedtak.KravVolumStore
 import no.nav.hjelpemidler.brille.vedtak.SlettVedtakStore
 import no.nav.hjelpemidler.brille.vedtak.VedtakStore
 import no.nav.hjelpemidler.brille.virksomhet.VirksomhetStore
@@ -42,6 +43,7 @@ class MockDatabaseContext : DatabaseContext(), DatabaseTransactionContext {
     override val enhetsregisteretStore: EnhetsregisteretStore = mockk(relaxed = true)
     override val innsenderStore: InnsenderStore = mockk(relaxed = true)
     override val joarkrefStore: JoarkrefStore = mockk(relaxed = true)
+    override val kravVolumStore: KravVolumStore = mockk(relaxed = true)
     override val rapportStore: RapportStore = mockk(relaxed = true)
     override val slettVedtakStore: SlettVedtakStore = mockk(relaxed = true)
     override val tssIdentStore: TssIdentStore = mockk(relaxed = true)

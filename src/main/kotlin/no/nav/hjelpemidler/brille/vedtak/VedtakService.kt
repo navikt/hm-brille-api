@@ -6,6 +6,7 @@ import no.nav.hjelpemidler.brille.db.transaction
 import no.nav.hjelpemidler.brille.kafka.KafkaService
 import no.nav.hjelpemidler.brille.medlemskap.MedlemskapResultatResultat
 import no.nav.hjelpemidler.brille.sats.SatsKalkulator
+import no.nav.hjelpemidler.brille.slack.Slack
 import no.nav.hjelpemidler.brille.vilkarsvurdering.Vilkårsgrunnlag
 import no.nav.hjelpemidler.brille.vilkarsvurdering.VilkårsvurderingException
 import no.nav.hjelpemidler.brille.vilkarsvurdering.VilkårsvurderingService
@@ -21,6 +22,7 @@ class VedtakService(
     val databaseContext: DatabaseContext,
     private val vilkårsvurderingService: VilkårsvurderingService,
     private val kafkaService: KafkaService,
+    private val varsle: suspend (String) -> Unit = { Slack.post(it) },
 ) {
     suspend fun lagVedtak(
         fnrInnsender: String,
@@ -52,7 +54,7 @@ class VedtakService(
         val brillepris = vilkårsgrunnlag.brillepris.setScale(2, RoundingMode.HALF_UP)
         val beløp = minOf(satsBeløp.toBigDecimal().setScale(2, RoundingMode.HALF_UP), brillepris)
 
-        val vedtak = transaction(databaseContext) { ctx ->
+        val (vedtak, antallKravIVindu) = transaction(databaseContext) { ctx ->
             val vedtak = ctx.vedtakStore.lagreVedtak(
                 Vedtak(
                     fnrBarn = vilkårsgrunnlag.fnrBarn,
@@ -75,7 +77,13 @@ class VedtakService(
             )
             ctx.vedtakStore.lagreVedtakIKø(vedtak.id, vedtak.opprettet)
             kafkaService.vedtakFattet(krav = krav, vedtak = vedtak, navnBarn = navnBarn)
-            vedtak
+            // Låsen holdes til commit, så samtidige krav for samme orgnr telles i rekkefølge og ingen nivåer hoppes over.
+            ctx.kravVolumStore.låsForOrgnr(vedtak.orgnr)
+            val antallKravIVindu = ctx.kravVolumStore.tellKravSiden(
+                vedtak.orgnr,
+                vedtak.opprettet.minus(KravVolumVarsel.VINDU),
+            )
+            vedtak to antallKravIVindu
         }
 
         kotlin.runCatching {
@@ -87,6 +95,11 @@ class VedtakService(
         }.getOrElse { cause ->
             // Statistikk, ikke viktig nok til å kaste akkurat her siden vedtaket er opprettet
             log.error(cause) { "Kunne ikke opprette statistikk, kafka kastet exception" }
+        }
+
+        if (KravVolumVarsel.skalVarsle(antallKravIVindu)) {
+            log.info { "Virksomhet orgnr=${vedtak.orgnr} har sendt inn $antallKravIVindu krav siste 24 timer, varsler" }
+            varsle(KravVolumVarsel.melding(vedtak.orgnr, antallKravIVindu))
         }
 
         return vedtak
