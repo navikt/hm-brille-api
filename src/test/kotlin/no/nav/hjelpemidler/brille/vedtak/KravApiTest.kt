@@ -16,6 +16,9 @@ import kotlinx.coroutines.runBlocking
 import no.nav.hjelpemidler.brille.audit.AuditService
 import no.nav.hjelpemidler.brille.db.MockDatabaseContext
 import no.nav.hjelpemidler.brille.hotsak.HotsakClient
+import no.nav.hjelpemidler.brille.innsender.Innsender
+import no.nav.hjelpemidler.brille.innsender.InnsenderService
+import no.nav.hjelpemidler.brille.innsender.krevGodtatteBrukervilkår
 import no.nav.hjelpemidler.brille.medlemskap.MedlemskapBarn
 import no.nav.hjelpemidler.brille.medlemskap.MedlemskapResultat
 import no.nav.hjelpemidler.brille.medlemskap.MedlemskapResultatResultat
@@ -51,6 +54,9 @@ class KravApiTest {
     private val slettVedtakService = mockk<SlettVedtakService>(relaxed = true)
     private val redisClient = mockk<RedisClient>(relaxed = true)
     private val pdlService = mockk<PdlService>(relaxed = true)
+    private val innsenderService = mockk<InnsenderService> {
+        coEvery { hentInnsender(any()) } answers { Innsender(fnrInnsender = firstArg(), godtatt = true) }
+    }
 
     private val databaseContext = MockDatabaseContext()
 
@@ -67,7 +73,10 @@ class KravApiTest {
 
     private val routing = TestRouting {
         authenticate("test") {
-            kravApi(vedtakService, auditService, slettVedtakService, utbetalingService, redisClient, pdlService)
+            krevGodtatteBrukervilkår(innsenderService) {
+                opprettKravApi(vedtakService, auditService, redisClient, pdlService)
+            }
+            slettKravApi(vedtakService, auditService, slettVedtakService, utbetalingService)
         }
     }
 
@@ -83,6 +92,31 @@ class KravApiTest {
                 ),
 
             )
+        }
+    }
+
+    @Test
+    fun `krav avvises når innsender ikke har godtatt brukervilkår`() {
+        coEvery { innsenderService.hentInnsender(routing.principal.fnr) } returns
+            Innsender(fnrInnsender = routing.principal.fnr, godtatt = false)
+
+        routing.test {
+            val krav = KravDto(vilkårsgrunnlag, orgAdresse = "", orgNavn = "", bestillingsreferanse = "")
+            client.post("/krav") { setBody(krav) }.status shouldBe HttpStatusCode.Forbidden
+        }
+
+        coVerify(exactly = 0) { pdlService.hentPerson(any()) }
+        coVerify(exactly = 0) { auditService.lagreOppslag(any(), any(), any()) }
+    }
+
+    @Test
+    fun `sletting av krav krever ikke godtatte brukervilkår`() {
+        coEvery { innsenderService.hentInnsender(routing.principal.fnr) } returns
+            Innsender(fnrInnsender = routing.principal.fnr, godtatt = false)
+        every { databaseContext.vedtakStore.hentVedtak<Any>(42) } returns null
+
+        routing.test {
+            client.delete("/krav/42").status shouldBe HttpStatusCode.NotFound
         }
     }
 

@@ -46,7 +46,7 @@ import no.nav.hjelpemidler.brille.tilgang.AzureAdRolle
 import no.nav.hjelpemidler.brille.utbetaling.UtbetalingService
 import no.nav.hjelpemidler.brille.vedtak.SlettVedtakService
 import no.nav.hjelpemidler.brille.vedtak.VedtakService
-import no.nav.hjelpemidler.brille.vedtak.kravApi
+import no.nav.hjelpemidler.brille.vedtak.slettKravApi
 import no.nav.hjelpemidler.brille.vilkarsvurdering.vilkårHotsakApi
 import no.nav.hjelpemidler.configuration.TokenXEnvironmentVariable
 import org.junit.jupiter.api.AfterEach
@@ -272,7 +272,7 @@ class AuthenticationTest {
             routing {
                 authenticate(AuthenticationProvider.TOKEN_X) {
                     authenticateOptiker(mockk(), redisClient) {
-                        kravApi(vedtakService, auditService, slettVedtakService, utbetalingService, redisClient, mockk())
+                        slettKravApi(vedtakService, auditService, slettVedtakService, utbetalingService)
                     }
                 }
                 authenticate(AuthenticationProvider.AZURE_AD_BRILLEADMIN_BRUKERE) {

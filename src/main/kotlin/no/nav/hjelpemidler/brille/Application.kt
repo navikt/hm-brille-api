@@ -42,6 +42,7 @@ import no.nav.hjelpemidler.brille.hotsak.HotsakClient
 import no.nav.hjelpemidler.brille.innbygger.innbyggerApi
 import no.nav.hjelpemidler.brille.innsender.InnsenderService
 import no.nav.hjelpemidler.brille.innsender.innsenderApi
+import no.nav.hjelpemidler.brille.innsender.krevGodtatteBrukervilkår
 import no.nav.hjelpemidler.brille.integrasjon.integrasjonApi
 import no.nav.hjelpemidler.brille.internal.MetricsConfig
 import no.nav.hjelpemidler.brille.internal.internalRoutes
@@ -71,7 +72,8 @@ import no.nav.hjelpemidler.brille.utbetaling.UtbetalingsKvitteringRiver
 import no.nav.hjelpemidler.brille.vedtak.SlettVedtakService
 import no.nav.hjelpemidler.brille.vedtak.VedtakService
 import no.nav.hjelpemidler.brille.vedtak.VedtakTilUtbetalingScheduler
-import no.nav.hjelpemidler.brille.vedtak.kravApi
+import no.nav.hjelpemidler.brille.vedtak.opprettKravApi
+import no.nav.hjelpemidler.brille.vedtak.slettKravApi
 import no.nav.hjelpemidler.brille.vilkarsvurdering.VilkårsvurderingService
 import no.nav.hjelpemidler.brille.vilkarsvurdering.vilkårApi
 import no.nav.hjelpemidler.brille.vilkarsvurdering.vilkårHotsakApi
@@ -240,12 +242,15 @@ fun Application.setupRoutes() {
                 },
             ) {
                 authenticateOptiker(syfohelsenettproxyClient, redisClient) {
-                    innbyggerApi(pdlService, auditService)
                     virksomhetApi(databaseContext, enhetsregisteretService)
                     oversiktApi(databaseContext, enhetsregisteretService)
                     innsenderApi(innsenderService)
-                    vilkårApi(vilkårsvurderingService, adminService, auditService, kafkaService)
-                    kravApi(vedtakService, auditService, slettVedtakService, utbetalingService, redisClient, pdlService)
+                    krevGodtatteBrukervilkår(innsenderService) {
+                        innbyggerApi(pdlService, auditService)
+                        vilkårApi(vilkårsvurderingService, adminService, auditService, kafkaService)
+                        opprettKravApi(vedtakService, auditService, redisClient, pdlService)
+                    }
+                    slettKravApi(vedtakService, auditService, slettVedtakService, utbetalingService)
                 }
                 avtaleApi(avtaleService)
                 rapportApi(rapportService, altinnService)
